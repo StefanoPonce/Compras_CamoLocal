@@ -1,0 +1,214 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+body {
+  background: #EEF1EC;
+  color: #17211E;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.etiqueta { @apply inline-block px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap; }
+.et-admin { @apply bg-azulclaro text-azul; }
+.et-subadmin { @apply bg-ambarclaro text-ambar; }
+.et-jefe { @apply bg-verdeclaro text-verde; }
+.et-responsable { @apply bg-superficie2 text-tinta border border-borde; }
+/* Responsable de gestión: etiqueta neutra con el azul del sistema para no
+   confundirla con el ambar del Sub Administrador ni el verde del Jefe. */
+.et-gestion { @apply bg-superficie2 text-azul border border-borde; }
+.et-usuario { @apply bg-verdeclaro text-verde; }
+.et-aprobada { @apply bg-verdeclaro text-verde; }
+/* Ciclo de vida de un material dentro de la requisición (los estados que ven
+   el detalle, Gestión, Compras y la lista de requisiciones). "Sin aprobar"
+   reutiliza .et-borrador: es gris porque todavía no arrancó. */
+.et-pendiente { @apply bg-ambarclaro text-ambar; }        /* En proceso de gestión */
+.et-compra { @apply bg-moradoclaro text-morado; }         /* En proceso de compra */
+.et-gestionado { @apply bg-azulclaro text-azul; }
+.et-entregado { @apply bg-verdeclaro text-verde; }
+/* Producto que el solicitante confirmó que ya le llegó (detalle de la
+   requisición): se distingue de ENTREGADO, que lo marca Compras. */
+.et-recibido { @apply bg-azulclaro text-azul; }
+/* Estado calculado de la requisición entera: ya hay material gestionado o
+   comprado y el solicitante todavía no confirmó que le llegó todo. Ámbar
+   porque todavía espera algo, igual que "Pendiente". */
+.et-pendiente-recibir { @apply bg-ambarclaro text-ambar; }
+.et-rechazada { @apply bg-rojoclaro text-rojo; }
+.et-recibida { @apply bg-azulclaro text-azul; }
+/* Píldora neutra: el borrador es un trabajo a medias, no una requisición en juego. */
+.et-borrador { @apply bg-superficie2 text-tinta2 border border-borde; }
+/* Píldora neutra para la variante de un producto (4X8, 150 ml, BOTE…) */
+.et-variante { @apply bg-superficie2 text-tinta border border-borde; }
+
+.tarjeta { @apply bg-superficie border border-borde rounded-xl shadow-sm; }
+
+/* Columna de acciones (Editar / Eliminar / Descargar): se queda pegada al
+   borde derecho de la tabla, así los botones se ven siempre sin arrastrar
+   la tabla de lado a lado. */
+.tabla th.col-acciones,
+.tabla td.col-acciones {
+  position: sticky;
+  right: 0;
+  z-index: 5;
+  background: #FFFFFF;
+  box-shadow: -10px 0 12px -10px rgba(23, 33, 30, 0.28);
+}
+.tabla th.col-acciones {
+  background: #F7F9F6;
+}
+.btn { @apply inline-flex items-center justify-center gap-1 border border-verde bg-verde text-white px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50; }
+.btn-secundario { @apply btn bg-transparent text-tinta border-borde; }
+.btn-peligro { @apply btn bg-transparent text-rojo border-rojo; }
+.btn-chico { @apply px-2.5 py-1 text-xs; }
+.campo-input { @apply w-full px-3 py-2 border border-borde rounded-lg bg-superficie text-tinta text-sm; }
+
+/* Cuadro de renglones de la requisición (nueva y edición): las celdas ceden
+   ante el ancho de la tarjeta —incluidas las que van dentro de un
+   display:contents— en vez de desbordarla, para que el formulario se vea
+   completo sin tener que arrastrar la barra horizontal de abajo. */
+.rejilla-renglon > *,
+.rejilla-renglon > * > * {
+  min-width: 0;
+}
+.tabla th { @apply text-left text-xs text-tinta2 font-semibold px-3.5 py-2.5 border-b border-borde bg-superficie2 whitespace-nowrap; }
+.tabla td { @apply px-3.5 py-2.5 border-b border-borde align-top text-sm; }
+
+/* Impresión / "Guardar como PDF" del navegador: se usa en /reportes */
+.solo-impresion { display: none; }
+@media print {
+  @page { size: landscape; margin: 12mm; }
+
+  html, body {
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+
+  header, nav, footer, .no-imprimir { display: none !important; }
+  .solo-impresion { display: block !important; }
+
+  body {
+    background: #fff;
+    color: #17211E;
+    font-size: 10pt;
+  }
+
+  main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .tarjeta {
+    box-shadow: none !important;
+    border-color: #B8C0B8 !important;
+    border-radius: 0 !important;
+  }
+
+  .overflow-x-auto {
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* El grupo NO se protege entero: si la tabla no cabe en lo que queda de la
+     hoja, empieza en el mismo renglón y sigue en la siguiente. Antes el
+     `break-inside: avoid` mandaba toda la tarjeta a la página siguiente y
+     dejaba el resto de la hoja en blanco. Las filas sí se protegen (cada una
+     no se parte a la mitad) y el encabezado de la tabla se repite. */
+  .consolidacion-grupo {
+    margin-bottom: 8px !important;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .consolidacion-grupo table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+
+  .consolidacion-grupo thead {
+    display: table-header-group;
+  }
+
+  /* El nombre del proveedor no debe quedar solo al pie de una hoja: se queda
+     pegado a la primera fila de su tabla. */
+  .consolidacion-grupo > div:first-child {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .consolidacion-grupo tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .consolidacion-grupo th,
+  .consolidacion-grupo td {
+    padding: 4px 5px !important;
+    font-size: 8pt !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .consolidacion-grupo th {
+    font-size: 8pt !important;
+  }
+
+  .consolidacion-grupo th:last-child,
+  .consolidacion-grupo td:last-child {
+    font-size: 7pt !important;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  /* Listados que el usuario guarda como PDF (Proveedores y Materiales): la
+     tabla entra completa en la hoja, el encabezado se repite en cada página y
+     ninguna fila queda partida a la mitad. */
+  .tabla-listado {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
+  }
+  /* En papel manda el ancho de la página: los anchos fijos de pantalla se
+     sueltan para que el listado entre completo en la hoja. */
+  .tabla-listado col {
+    width: auto !important;
+  }
+  .tabla-listado thead { display: table-header-group; }
+  .tabla-listado tfoot { display: table-footer-group; }
+  .tabla-listado tr { break-inside: avoid; page-break-inside: avoid; }
+  .tabla-listado th { padding: 4px 5px !important; font-size: 8pt; }
+  .tabla-listado td { padding: 4px 5px !important; font-size: 8pt; vertical-align: top; }
+  /* La miniatura del producto estorba en un listado de una hoja por página. */
+  .tabla-listado td > button {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  /* Impreso no hay arrastre: la columna de acciones vuelve a su lugar. */
+  .tabla th.col-acciones,
+  .tabla td.col-acciones {
+    position: static !important;
+    box-shadow: none !important;
+  }
+
+  /* Las píldoras de estado (Activo/Inactivo, variantes) son color de fondo:
+     sin esto el navegador las imprimiría en blanco. */
+  .etiqueta,
+  .solo-impresion hr {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .etiqueta {
+    border: 1px solid #D3DACF;
+    font-size: 8pt;
+  }
+}

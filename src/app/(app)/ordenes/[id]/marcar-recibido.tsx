@@ -1,0 +1,79 @@
+"use client";
+// Confirmación de recibo, producto por producto, hecha por el solicitante de
+// la requisición cuando ya le llegó el material.
+//
+// Es una marca informativa: NO suma al inventario ni cambia el estado
+// guardado de la requisición (eso lo registra el sub administrador con
+// "Registrar entrega"), pero de ella depende la etiqueta que se muestra:
+// mientras falte alguna, la requisición se ve "Pendiente a recibir"; cuando
+// la tienen todos sus renglones, "Recibido". Por eso el botón solo aparece
+// al solicitante de ESA requisición; los demás solo ven si ya se confirmó.
+//
+// La marca es DEFINITIVA: al confirmarla el botón desaparece y solo queda la
+// etiqueta con la fecha. No se ofrece forma de quitarla (ni en la interfaz ni
+// en la acción del servidor), para que un "Recibido" no se pueda revertir.
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { confirmarReciboProducto } from "../../actions";
+
+type Props = {
+  /** Renglón (detalle_orden) del producto. */
+  lineaId: number;
+  /** Material, para el mensaje de confirmación. */
+  material: string;
+  /** ¿Ya lo confirmó el solicitante? */
+  confirmado: boolean;
+  /** Fecha de la confirmación ya formateada; null si no hay. */
+  fecha: string | null;
+  /** true solo para el solicitante de esta requisición, si ya está enviada y
+   *  el producto ya está gestionado o comprado. No se pasa por haber marcado
+   *  antes: una vez confirmado, la fila solo muestra la etiqueta y la fecha. */
+  puedeMarcar: boolean;
+};
+
+export default function MarcarRecibido({ lineaId, material, confirmado, fecha, puedeMarcar }: Props) {
+  const [ocupado, setOcupado] = useState(false);
+  const router = useRouter();
+
+  async function confirmar() {
+    const ok = window.confirm(
+      `¿Confirmar que ya recibiste "${material}"?\n\n` +
+        `Es solo el registro de que te llegó: no modifica el inventario ni el estado guardado de la requisición.\n` +
+        `Cuando confirmes todos los productos, la requisición se mostrará como "Recibido".\n\n` +
+        `Esta confirmación es definitiva: una vez hecha no se puede deshacer.`,
+    );
+    if (!ok) return;
+
+    setOcupado(true);
+    try {
+      const resultado = await confirmarReciboProducto(lineaId, true);
+      if (resultado?.error) {
+        alert(resultado.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      alert("No se pudo guardar la confirmación. Intenta de nuevo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  // Ya confirmado: solo la etiqueta y la fecha. Sin botón de deshacer.
+  if (confirmado) {
+    return (
+      <span className="inline-flex items-center gap-x-1.5 gap-y-1 flex-wrap">
+        <span className="etiqueta et-recibido">Recibido</span>
+        {fecha && <span className="text-xs text-tinta2 whitespace-nowrap">{fecha}</span>}
+      </span>
+    );
+  }
+
+  if (!puedeMarcar) return <span className="text-xs text-tinta2">—</span>;
+
+  return (
+    <button type="button" className="btn-secundario btn-chico" onClick={confirmar} disabled={ocupado}>
+      {ocupado ? "Guardando…" : "Marcar recibido"}
+    </button>
+  );
+}
